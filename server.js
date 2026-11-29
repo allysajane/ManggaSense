@@ -39,7 +39,6 @@ app.use(session({
 // PROTECTED PAGE ROUTES
 // =========================
 
-// PROTECT DASHBOARD PAGE
 app.get('/dashboard.html', (req, res) => {
     if (!req.session.user) {
         return res.redirect('/');
@@ -49,51 +48,39 @@ app.get('/dashboard.html', (req, res) => {
 });
 
 
-// PROTECT MANGO GRADING PAGE
 app.get('/mango-grading.html', (req, res) => {
     if (!req.session.user) {
         return res.redirect('/');
     }
 
-    res.sendFile(
-        path.join(__dirname, 'public', 'mango-grading.html')
-    );
+    res.sendFile(path.join(__dirname, 'public', 'mango-grading.html'));
 });
 
 
-// PROTECT MANGO RECORDS PAGE
 app.get('/mango-records.html', (req, res) => {
     if (!req.session.user) {
         return res.redirect('/');
     }
 
-    res.sendFile(
-        path.join(__dirname, 'public', 'mango-records.html')
-    );
+    res.sendFile(path.join(__dirname, 'public', 'mango-records.html'));
 });
 
 
-// PROTECT HARVEST ALERTS PAGE
 app.get('/harvest-alerts.html', (req, res) => {
     if (!req.session.user) {
         return res.redirect('/');
     }
 
-    res.sendFile(
-        path.join(__dirname, 'public', 'harvest-alerts.html')
-    );
+    res.sendFile(path.join(__dirname, 'public', 'harvest-alerts.html'));
 });
 
 
-// PROTECT MANGO MONITORING PAGE
 app.get('/mango-monitoring.html', (req, res) => {
     if (!req.session.user) {
         return res.redirect('/');
     }
 
-    res.sendFile(
-        path.join(__dirname, 'public', 'mango-monitoring.html')
-    );
+    res.sendFile(path.join(__dirname, 'public', 'mango-monitoring.html'));
 });
 
 
@@ -112,7 +99,7 @@ app.get('/api/health', async (req, res) => {
         });
 
     } catch (error) {
-        console.error(error);
+        console.error('Database health check error:', error);
 
         res.status(500).json({
             status: 'error',
@@ -183,7 +170,8 @@ app.post('/api/register', async (req, res) => {
         const passwordHash = await bcrypt.hash(password, 12);
 
         await db.query(
-            'INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?)',
+            `INSERT INTO users (name, email, password_hash)
+             VALUES (?, ?, ?)`,
             [cleanName, cleanEmail, passwordHash]
         );
 
@@ -218,7 +206,12 @@ app.post('/api/login', async (req, res) => {
     try {
         const { email, password } = req.body;
 
-        if (!email || !password) {
+        if (
+            typeof email !== 'string' ||
+            typeof password !== 'string' ||
+            !email.trim() ||
+            !password
+        ) {
             return res.status(400).json({
                 success: false,
                 message: 'Please enter your email and password.'
@@ -494,6 +487,9 @@ app.post('/api/mango-monitoring', async (req, res) => {
         const cleanRemarks = remarks ? String(remarks).trim() : null;
 
         if (
+            !cleanVariety ||
+            !cleanCondition ||
+            !cleanStage ||
             cleanVariety.length > 100 ||
             cleanCondition.length > 50 ||
             cleanStage.length > 50 ||
@@ -587,6 +583,8 @@ app.get('/api/mango-monitoring', async (req, res) => {
 app.post('/api/logout', (req, res) => {
     req.session.destroy((error) => {
         if (error) {
+            console.error('Logout error:', error);
+
             return res.status(500).json({
                 success: false,
                 message: 'Unable to log out.'
