@@ -3,24 +3,21 @@
 <html lang="en">
 
 <head>
-
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>ManggaSense | Reports</title>
 
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
     <style>
-
-        /* ========================= GENERAL STYLING ========================= */
-
         * {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
             font-family: Georgia, 'Times New Roman', Times, serif;
         }
-
-        /* ========================= BACKGROUND ========================= */
 
         body {
             min-height: 100vh;
@@ -35,8 +32,6 @@
             color: #365F56;
         }
 
-        /* ========================= MAIN CONTAINER ========================= */
-
         .main-container {
             max-width: 1200px;
             width: 100%;
@@ -46,8 +41,6 @@
             border-radius: 22px;
             box-shadow: 0 12px 35px rgba(40, 109, 99, 0.15);
         }
-
-        /* ========================= HEADER ========================= */
 
         .header {
             text-align: center;
@@ -66,8 +59,6 @@
             font-size: 15px;
             font-style: italic;
         }
-
-        /* ========================= BUTTONS ========================= */
 
         .back-button,
         .refresh-button {
@@ -90,6 +81,12 @@
             transform: translateY(-2px);
         }
 
+        .refresh-button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
         .top-actions {
             display: flex;
             justify-content: space-between;
@@ -97,8 +94,6 @@
             margin: 20px 5px;
             gap: 10px;
         }
-
-        /* ========================= SECTION TITLES ========================= */
 
         .section-title {
             color: #286D63;
@@ -110,8 +105,6 @@
             padding: 15px;
             margin: 25px 0 18px;
         }
-
-        /* ========================= SUMMARY CARDS ========================= */
 
         .summary-cards {
             display: grid;
@@ -139,7 +132,35 @@
             font-weight: bold;
         }
 
-        /* ========================= TABLES ========================= */
+        /* CHARTS */
+
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .chart-card {
+            background: #FAFDFC;
+            border: 2px solid #D6EAE1;
+            border-radius: 15px;
+            padding: 20px;
+            min-width: 0;
+        }
+
+        .chart-card h3 {
+            text-align: center;
+            color: #286D63;
+            font-size: 18px;
+            margin-bottom: 20px;
+        }
+
+        .chart-container {
+            position: relative;
+            width: 100%;
+            height: 300px;
+        }
 
         .table-container {
             width: 100%;
@@ -175,8 +196,6 @@
             background: #F1F9F5;
         }
 
-        /* ========================= MESSAGES ========================= */
-
         .empty-message {
             text-align: center;
             padding: 22px;
@@ -195,16 +214,17 @@
             padding: 15px;
         }
 
-        /* ========================= RESPONSIVE DESIGN ========================= */
-
         @media (max-width: 750px) {
-
             body {
                 padding: 15px;
             }
 
             .summary-cards {
                 grid-template-columns: repeat(2, 1fr);
+            }
+
+            .charts-grid {
+                grid-template-columns: 1fr;
             }
 
             .header h1 {
@@ -214,458 +234,722 @@
             .top-actions {
                 flex-wrap: wrap;
             }
-
         }
 
         @media (max-width: 400px) {
-
             .summary-cards {
                 grid-template-columns: 1fr;
             }
 
+            .chart-container {
+                height: 250px;
+            }
         }
-
     </style>
-
 </head>
 
 <body>
 
-    <!-- ========================= MAIN CONTAINER ========================= -->
+<main class="main-container">
 
-    <main class="main-container">
+    <header class="header">
+        <h1>ManggaSense Reports</h1>
+        <p>Mango Quality and Monitoring Records Summary</p>
+    </header>
 
-        <!-- HEADER -->
+    <div class="top-actions">
 
-        <header class="header">
+        <a href="/dashboard.html" class="back-button">
+            Back
+        </a>
 
-            <h1>ManggaSense Reports</h1>
+        <button
+            type="button"
+            class="refresh-button"
+            id="refreshButton">
+            Refresh Reports
+        </button>
 
-            <p>
-                Mango Quality and Monitoring Records Summary
-            </p>
+    </div>
 
-        </header>
+    <!-- REPORT OVERVIEW -->
 
-        <!-- NAVIGATION BUTTONS -->
+    <h2 class="section-title">Reports Overview</h2>
 
-        <div class="top-actions">
+    <section class="summary-cards">
 
-            <a href="/dashboard.html" class="back-button">
-                Back
-            </a>
-
-            <button
-                type="button"
-                class="refresh-button"
-                onclick="loadReports()">
-
-                Refresh Reports
-
-            </button>
-
+        <div class="summary-card">
+            <h3>Total Grading Records</h3>
+            <p id="totalGrading">0</p>
         </div>
 
-        <!-- ========================= REPORTS OVERVIEW ========================= -->
-
-        <h2 class="section-title">
-            Reports Overview
-        </h2>
-
-        <section class="summary-cards">
-
-            <div class="summary-card">
-
-                <h3>Total Grading Records</h3>
-
-                <p id="totalGrading">0</p>
-
-            </div>
-
-            <div class="summary-card">
-
-                <h3>Grade A</h3>
-
-                <p id="gradeA">0</p>
-
-            </div>
-
-            <div class="summary-card">
-
-                <h3>Grade B</h3>
-
-                <p id="gradeB">0</p>
-
-            </div>
-
-            <div class="summary-card">
-
-                <h3>Grade C</h3>
-
-                <p id="gradeC">0</p>
-
-            </div>
-
-        </section>
-
-        <!-- ========================= MONITORING SUMMARY ========================= -->
-
-        <h2 class="section-title">
-            Mango Monitoring Summary
-        </h2>
-
-        <section class="summary-cards">
-
-            <div class="summary-card">
-
-                <h3>Total Monitoring Records</h3>
-
-                <p id="totalMonitoring">0</p>
-
-            </div>
-
-        </section>
-
-        <!-- ========================= GRADING RECORDS ========================= -->
-
-        <h2 class="section-title">
-            Recent Mango Quality Grading Records
-        </h2>
-
-        <div class="table-container">
-
-            <table>
-
-                <thead>
-
-                    <tr>
-                        <th>ID</th>
-                        <th>Mango Variety</th>
-                        <th>Weight (g)</th>
-                        <th>Maturity</th>
-                        <th>Quality Grade</th>
-                        <th>Date Recorded</th>
-                    </tr>
-
-                </thead>
-
-                <tbody id="gradingTableBody">
-
-                    <tr>
-
-                        <td colspan="6" class="empty-message">
-                            Loading grading records...
-                        </td>
-
-                    </tr>
-
-                </tbody>
-
-            </table>
-
+        <div class="summary-card">
+            <h3>Grade A</h3>
+            <p id="gradeA">0</p>
         </div>
 
-        <!-- ========================= MONITORING RECORDS ========================= -->
-
-        <h2 class="section-title">
-            Recent Mango Monitoring Records
-        </h2>
-
-        <div class="table-container">
-
-            <table>
-
-                <thead>
-
-                    <tr>
-                        <th>ID</th>
-                        <th>Mango Variety</th>
-                        <th>Tree Condition</th>
-                        <th>Growth Stage</th>
-                        <th>Observation Date</th>
-                    </tr>
-
-                </thead>
-
-                <tbody id="monitoringTableBody">
-
-                    <tr>
-
-                        <td colspan="5" class="empty-message">
-                            Loading monitoring records...
-                        </td>
-
-                    </tr>
-
-                </tbody>
-
-            </table>
-
+        <div class="summary-card">
+            <h3>Grade B</h3>
+            <p id="gradeB">0</p>
         </div>
 
-        <p id="statusMessage" class="status-message"></p>
+        <div class="summary-card">
+            <h3>Grade C</h3>
+            <p id="gradeC">0</p>
+        </div>
 
-    </main>
+    </section>
 
-    <!-- ========================= JAVASCRIPT ========================= -->
+    <!-- MONITORING SUMMARY -->
 
-    <script>
+    <h2 class="section-title">Mango Monitoring Summary</h2>
 
-        // FORMAT DATE
+    <section class="summary-cards">
 
-        function formatDate(value) {
+        <div class="summary-card">
+            <h3>Total Monitoring Records</h3>
+            <p id="totalMonitoring">0</p>
+        </div>
 
-            if (!value) {
-                return "N/A";
-            }
+    </section>
 
-            const date = new Date(
-                String(value).replace(" ", "T")
+    <!-- CHARTS -->
+
+    <h2 class="section-title">Visual Reports and Data Analysis</h2>
+
+    <section class="charts-grid">
+
+        <div class="chart-card">
+            <h3>Mango Quality Grade Distribution</h3>
+
+            <div class="chart-container">
+                <canvas id="gradeBarChart"></canvas>
+            </div>
+        </div>
+
+        <div class="chart-card">
+            <h3>Mango Quality Percentage</h3>
+
+            <div class="chart-container">
+                <canvas id="gradePieChart"></canvas>
+            </div>
+        </div>
+
+        <div class="chart-card">
+            <h3>Monitoring Records by Growth Stage</h3>
+
+            <div class="chart-container">
+                <canvas id="growthStageChart"></canvas>
+            </div>
+        </div>
+
+    </section>
+
+    <!-- GRADING TABLE -->
+
+    <h2 class="section-title">
+        Recent Mango Quality Grading Records
+    </h2>
+
+    <div class="table-container">
+
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Mango Variety</th>
+                    <th>Weight (g)</th>
+                    <th>Maturity</th>
+                    <th>Quality Grade</th>
+                    <th>Date Recorded</th>
+                </tr>
+            </thead>
+
+            <tbody id="gradingTableBody">
+                <tr>
+                    <td colspan="6" class="empty-message">
+                        Loading grading records...
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+
+    </div>
+
+    <!-- MONITORING TABLE -->
+
+    <h2 class="section-title">
+        Recent Mango Monitoring Records
+    </h2>
+
+    <div class="table-container">
+
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Mango Variety</th>
+                    <th>Tree Condition</th>
+                    <th>Growth Stage</th>
+                    <th>Observation Date</th>
+                </tr>
+            </thead>
+
+            <tbody id="monitoringTableBody">
+                <tr>
+                    <td colspan="5" class="empty-message">
+                        Loading monitoring records...
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+
+    </div>
+
+    <p id="statusMessage" class="status-message"></p>
+
+</main>
+
+<script>
+
+    let gradeBarChart = null;
+    let gradePieChart = null;
+    let growthStageChart = null;
+
+    // FORMAT DATE
+
+    function formatDate(value) {
+
+        if (!value) return "N/A";
+
+        const date = new Date(
+            String(value).replace(" ", "T")
+        );
+
+        if (isNaN(date.getTime())) {
+            return String(value);
+        }
+
+        return date.toLocaleDateString("en-PH");
+
+    }
+
+
+    // CREATE TABLE CELL
+
+    function addCell(row, value) {
+
+        const cell = document.createElement("td");
+
+        cell.textContent =
+            value === null || value === undefined
+                ? "N/A"
+                : String(value);
+
+        row.appendChild(cell);
+
+    }
+
+
+    // TABLE MESSAGE
+
+    function showTableMessage(tableId, colspan, message) {
+
+        const tableBody =
+            document.getElementById(tableId);
+
+        tableBody.replaceChildren();
+
+        const row = document.createElement("tr");
+        const cell = document.createElement("td");
+
+        cell.colSpan = colspan;
+        cell.className = "empty-message";
+        cell.textContent = message;
+
+        row.appendChild(cell);
+        tableBody.appendChild(row);
+
+    }
+
+
+    // DISPLAY GRADING RECORDS
+
+    function displayGradingRecords(records) {
+
+        const tableBody =
+            document.getElementById("gradingTableBody");
+
+        tableBody.replaceChildren();
+
+        if (!records.length) {
+
+            showTableMessage(
+                "gradingTableBody",
+                6,
+                "No grading records found."
             );
 
-            if (isNaN(date.getTime())) {
-                return String(value);
-            }
-
-            return date.toLocaleDateString("en-PH");
+            return;
 
         }
 
+        records.slice(0, 10).forEach(record => {
 
-        // ADD TABLE CELL SAFELY
+            const row = document.createElement("tr");
 
-        function addCell(row, value) {
+            addCell(row, record.id);
+            addCell(row, record.mango_variety);
+            addCell(row, record.weight);
+            addCell(row, record.maturity_level);
+            addCell(row, record.quality_grade);
+            addCell(row, formatDate(record.created_at));
 
-            const cell = document.createElement("td");
+            tableBody.appendChild(row);
 
-            cell.textContent =
-                value === null || value === undefined
-                    ? "N/A"
-                    : String(value);
+        });
 
-            row.appendChild(cell);
+    }
+
+
+    // DISPLAY MONITORING RECORDS
+
+    function displayMonitoringRecords(records) {
+
+        const tableBody =
+            document.getElementById("monitoringTableBody");
+
+        tableBody.replaceChildren();
+
+        if (!records.length) {
+
+            showTableMessage(
+                "monitoringTableBody",
+                5,
+                "No monitoring records found."
+            );
+
+            return;
 
         }
 
+        records.slice(0, 10).forEach(record => {
 
-        // DISPLAY GRADING RECORDS
+            const row = document.createElement("tr");
 
-        function displayGradingRecords(records) {
+            addCell(row, record.id);
+            addCell(row, record.mango_variety);
+            addCell(row, record.tree_condition);
+            addCell(row, record.growth_stage);
+            addCell(row, formatDate(record.observation_date));
 
-            const tableBody =
-                document.getElementById("gradingTableBody");
+            tableBody.appendChild(row);
 
-            tableBody.replaceChildren();
+        });
 
-            if (!records.length) {
+    }
 
-                tableBody.innerHTML = `
-                    <tr>
-                        <td colspan="6" class="empty-message">
-                            No grading records found.
-                        </td>
-                    </tr>
-                `;
 
-                return;
+    // NORMALIZE QUALITY GRADE
+
+    function normalizeGrade(value) {
+
+        const grade = String(value || "")
+            .trim()
+            .toUpperCase();
+
+        if (grade === "A" || grade === "GRADE A") {
+            return "Grade A";
+        }
+
+        if (grade === "B" || grade === "GRADE B") {
+            return "Grade B";
+        }
+
+        if (grade === "C" || grade === "GRADE C") {
+            return "Grade C";
+        }
+
+        return "Other";
+
+    }
+
+
+    // CREATE OR UPDATE CHARTS
+
+    function updateCharts(gradingRecords, monitoringRecords) {
+
+        if (typeof Chart === "undefined") {
+            throw new Error(
+                "Chart library could not be loaded. Please check your internet connection."
+            );
+        }
+
+        const grades = {
+            "Grade A": 0,
+            "Grade B": 0,
+            "Grade C": 0
+        };
+
+        gradingRecords.forEach(record => {
+
+            const grade = normalizeGrade(record.quality_grade);
+
+            if (grades[grade] !== undefined) {
+                grades[grade]++;
+            }
+
+        });
+
+        const gradeLabels = Object.keys(grades);
+        const gradeValues = Object.values(grades);
+
+        const gradeColors = [
+            "#619C8D",
+            "#E7C65A",
+            "#D88B72"
+        ];
+
+
+        // BAR CHART
+
+        if (gradeBarChart) {
+            gradeBarChart.destroy();
+        }
+
+        gradeBarChart = new Chart(
+            document.getElementById("gradeBarChart"),
+            {
+                type: "bar",
+
+                data: {
+                    labels: gradeLabels,
+
+                    datasets: [{
+                        label: "Number of Mangoes",
+                        data: gradeValues,
+                        backgroundColor: gradeColors,
+                        borderRadius: 7
+                    }]
+                },
+
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                precision: 0
+                            }
+                        }
+                    },
+
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    }
+                }
+            }
+        );
+
+
+        // PIE CHART
+
+        if (gradePieChart) {
+            gradePieChart.destroy();
+        }
+
+        gradePieChart = new Chart(
+            document.getElementById("gradePieChart"),
+            {
+                type: "pie",
+
+                data: {
+                    labels: gradeLabels,
+
+                    datasets: [{
+                        data: gradeValues,
+                        backgroundColor: gradeColors,
+                        borderWidth: 2,
+                        borderColor: "#FFFFFF"
+                    }]
+                },
+
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+
+                    plugins: {
+                        legend: {
+                            position: "bottom"
+                        }
+                    }
+                }
+            }
+        );
+
+
+        // GROWTH STAGE BAR CHART
+
+        const growthStages = {};
+
+        monitoringRecords.forEach(record => {
+
+            const stage =
+                String(record.growth_stage || "Unknown").trim() ||
+                "Unknown";
+
+            growthStages[stage] =
+                (growthStages[stage] || 0) + 1;
+
+        });
+
+        const stageLabels = Object.keys(growthStages);
+        const stageValues = Object.values(growthStages);
+
+        if (growthStageChart) {
+            growthStageChart.destroy();
+        }
+
+        growthStageChart = new Chart(
+            document.getElementById("growthStageChart"),
+            {
+                type: "bar",
+
+                data: {
+                    labels: stageLabels.length
+                        ? stageLabels
+                        : ["No Records"],
+
+                    datasets: [{
+                        label: "Monitoring Records",
+                        data: stageLabels.length
+                            ? stageValues
+                            : [0],
+                        backgroundColor: "#8BBDB0",
+                        borderRadius: 7
+                    }]
+                },
+
+                options: {
+                    indexAxis: "y",
+                    responsive: true,
+                    maintainAspectRatio: false,
+
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            ticks: {
+                                precision: 0
+                            }
+                        }
+                    },
+
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    }
+                }
+            }
+        );
+
+    }
+
+
+    // LOAD REPORTS FROM DATABASE
+
+    async function loadReports() {
+
+        const statusMessage =
+            document.getElementById("statusMessage");
+
+        const refreshButton =
+            document.getElementById("refreshButton");
+
+        statusMessage.textContent = "Loading reports...";
+        statusMessage.className = "status-message";
+
+        refreshButton.disabled = true;
+
+        try {
+
+            const [gradingResponse, monitoringResponse] =
+                await Promise.all([
+
+                    fetch("/api/mango-grading", {
+                        method: "GET",
+                        credentials: "same-origin",
+                        headers: {
+                            "Accept": "application/json"
+                        }
+                    }),
+
+                    fetch("/api/mango-monitoring", {
+                        method: "GET",
+                        credentials: "same-origin",
+                        headers: {
+                            "Accept": "application/json"
+                        }
+                    })
+
+                ]);
+
+
+            // AUTHENTICATION CHECK
+
+            if (
+                gradingResponse.status === 401 ||
+                monitoringResponse.status === 401
+            ) {
+
+                throw new Error(
+                    "Your session is not authenticated. Please log in again, then reopen Reports."
+                );
 
             }
 
-            records.slice(0, 10).forEach(record => {
 
-                const row = document.createElement("tr");
+            // READ RESPONSES
 
-                addCell(row, record.id);
-                addCell(row, record.mango_variety);
-                addCell(row, record.weight);
-                addCell(row, record.maturity_level);
-                addCell(row, record.quality_grade);
-                addCell(row, formatDate(record.created_at));
+            const gradingResult =
+                await gradingResponse.json();
 
-                tableBody.appendChild(row);
+            const monitoringResult =
+                await monitoringResponse.json();
+
+
+            if (!gradingResponse.ok) {
+
+                throw new Error(
+                    gradingResult.message ||
+                    "Unable to retrieve grading records."
+                );
+
+            }
+
+            if (!monitoringResponse.ok) {
+
+                throw new Error(
+                    monitoringResult.message ||
+                    "Unable to retrieve monitoring records."
+                );
+
+            }
+
+            if (
+                !gradingResult.success ||
+                !monitoringResult.success
+            ) {
+
+                throw new Error(
+                    gradingResult.message ||
+                    monitoringResult.message ||
+                    "Unable to load reports."
+                );
+
+            }
+
+
+            const gradingRecords =
+                Array.isArray(gradingResult.records)
+                    ? gradingResult.records
+                    : [];
+
+            const monitoringRecords =
+                Array.isArray(monitoringResult.records)
+                    ? monitoringResult.records
+                    : [];
+
+
+            // COUNT QUALITY GRADES
+
+            const gradeCounts = {
+                "Grade A": 0,
+                "Grade B": 0,
+                "Grade C": 0
+            };
+
+            gradingRecords.forEach(record => {
+
+                const grade =
+                    normalizeGrade(record.quality_grade);
+
+                if (gradeCounts[grade] !== undefined) {
+                    gradeCounts[grade]++;
+                }
 
             });
 
-        }
+
+            // UPDATE SUMMARY CARDS
+
+            document.getElementById("totalGrading").textContent =
+                gradingRecords.length;
+
+            document.getElementById("gradeA").textContent =
+                gradeCounts["Grade A"];
+
+            document.getElementById("gradeB").textContent =
+                gradeCounts["Grade B"];
+
+            document.getElementById("gradeC").textContent =
+                gradeCounts["Grade C"];
+
+            document.getElementById("totalMonitoring").textContent =
+                monitoringRecords.length;
 
 
-        // DISPLAY MONITORING RECORDS
+            // UPDATE TABLES
 
-        function displayMonitoringRecords(records) {
+            displayGradingRecords(gradingRecords);
 
-            const tableBody =
-                document.getElementById("monitoringTableBody");
-
-            tableBody.replaceChildren();
-
-            if (!records.length) {
-
-                tableBody.innerHTML = `
-                    <tr>
-                        <td colspan="5" class="empty-message">
-                            No monitoring records found.
-                        </td>
-                    </tr>
-                `;
-
-                return;
-
-            }
-
-            records.slice(0, 10).forEach(record => {
-
-                const row = document.createElement("tr");
-
-                addCell(row, record.id);
-                addCell(row, record.mango_variety);
-                addCell(row, record.tree_condition);
-                addCell(row, record.growth_stage);
-                addCell(row, formatDate(record.observation_date));
-
-                tableBody.appendChild(row);
-
-            });
-
-        }
+            displayMonitoringRecords(monitoringRecords);
 
 
-        // LOAD REPORTS FROM DATABASE
+            // UPDATE CHARTS
 
-        async function loadReports() {
+            updateCharts(gradingRecords, monitoringRecords);
 
-            const statusMessage =
-                document.getElementById("statusMessage");
 
             statusMessage.textContent =
-                "Loading reports...";
+                "Reports successfully loaded.";
 
             statusMessage.className = "status-message";
 
-            try {
+        } catch (error) {
 
-                const [gradingResponse, monitoringResponse] =
-                    await Promise.all([
+            console.error("Reports loading error:", error);
 
-                        fetch("/api/mango-grading", {
-                            credentials: "same-origin"
-                        }),
+            statusMessage.textContent =
+                error.message ||
+                "Unable to load reports. Please try again.";
 
-                        fetch("/api/mango-monitoring", {
-                            credentials: "same-origin"
-                        })
+            statusMessage.className = "error-message";
 
-                    ]);
+        } finally {
 
-                if (
-                    gradingResponse.status === 401 ||
-                    monitoringResponse.status === 401
-                ) {
-
-                    window.location.replace("/");
-                    return;
-
-                }
-
-                const gradingResult =
-                    await gradingResponse.json();
-
-                const monitoringResult =
-                    await monitoringResponse.json();
-
-                if (
-                    !gradingResponse.ok ||
-                    !monitoringResponse.ok ||
-                    !gradingResult.success ||
-                    !monitoringResult.success
-                ) {
-
-                    throw new Error(
-                        gradingResult.message ||
-                        monitoringResult.message ||
-                        "Unable to load reports."
-                    );
-
-                }
-
-                const gradingRecords =
-                    gradingResult.records || [];
-
-                const monitoringRecords =
-                    monitoringResult.records || [];
-
-
-                // COUNT QUALITY GRADES
-
-                const gradeACount = gradingRecords.filter(
-                    record =>
-                        ["A", "GRADE A"].includes(
-                            String(record.quality_grade).toUpperCase()
-                        )
-                ).length;
-
-                const gradeBCount = gradingRecords.filter(
-                    record =>
-                        ["B", "GRADE B"].includes(
-                            String(record.quality_grade).toUpperCase()
-                        )
-                ).length;
-
-                const gradeCCount = gradingRecords.filter(
-                    record =>
-                        ["C", "GRADE C"].includes(
-                            String(record.quality_grade).toUpperCase()
-                        )
-                ).length;
-
-
-                // UPDATE SUMMARY
-
-                document.getElementById("totalGrading").textContent =
-                    gradingRecords.length;
-
-                document.getElementById("gradeA").textContent =
-                    gradeACount;
-
-                document.getElementById("gradeB").textContent =
-                    gradeBCount;
-
-                document.getElementById("gradeC").textContent =
-                    gradeCCount;
-
-                document.getElementById("totalMonitoring").textContent =
-                    monitoringRecords.length;
-
-
-                // UPDATE TABLES
-
-                displayGradingRecords(gradingRecords);
-
-                displayMonitoringRecords(monitoringRecords);
-
-                statusMessage.textContent =
-                    "Reports successfully loaded.";
-
-            } catch (error) {
-
-                console.error("Reports loading error:", error);
-
-                statusMessage.textContent =
-                    error.message ||
-                    "Unable to load reports. Please try again.";
-
-                statusMessage.className = "error-message";
-
-            }
+            refreshButton.disabled = false;
 
         }
 
+    }
 
-        // LOAD REPORTS WHEN PAGE OPENS
 
-        loadReports();
+    // REFRESH BUTTON
 
-    </script>
+    document.getElementById("refreshButton")
+        .addEventListener("click", loadReports);
+
+
+    // LOAD REPORTS WHEN PAGE OPENS
+
+    loadReports();
+
+</script>
 
 </body>
-
 </html>
