@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 
@@ -96,6 +97,11 @@
             background: #286D63;
         }
 
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
         .message {
             margin-top: 15px;
             font-weight: bold;
@@ -158,14 +164,13 @@
         }
     </style>
 
-
 </head>
 
 <body>
 
     <main class="container">
 
-        <h1> Mango Monitoring</h1>
+        <h1>Mango Monitoring</h1>
 
         <p class="subtitle">
             Record and monitor the condition and development of your mango trees.
@@ -183,7 +188,7 @@
                     <label for="mangoVariety">Mango Variety</label>
 
                     <select id="mangoVariety" required>
-                        <option value=""> Select Mango Variety</option>
+                        <option value="">Select Mango Variety</option>
                         <option value="Carabao">Carabao</option>
                         <option value="Indian Mango">Indian Mango</option>
                         <option value="Pico">Pico</option>
@@ -222,6 +227,7 @@
 
                 <div class="form-group">
                     <label for="remarks">Remarks / Observations</label>
+
                     <textarea
                         id="remarks"
                         placeholder="Enter additional observations..."
@@ -288,43 +294,36 @@
         const monitoringTable = document.getElementById("monitoringTable");
         const message = document.getElementById("message");
 
-        // LOAD SAVED MONITORING RECORDS
+        // DISPLAY MONITORING RECORDS
+        function renderRecords(records) {
+            monitoringTable.innerHTML = "";
 
-        async function loadMonitoringRecords() {
-            try {
-                const response = await fetch("/api/mango-monitoring");
-                const result = await response.json();
+            if (!records || records.length === 0) {
+                const row = document.createElement("tr");
+                const cell = document.createElement("td");
 
-                if (!response.ok) {
-                    throw new Error(result.message || "Unable to load records.");
-                }
+                cell.colSpan = 5;
+                cell.className = "empty-message";
+                cell.textContent = "No monitoring records available yet.";
 
-                monitoringTable.innerHTML = "";
+                row.appendChild(cell);
+                monitoringTable.appendChild(row);
+                return;
+            }
 
-                if (result.records.length === 0) {
-                    monitoringTable.innerHTML = `
-                        <tr>
-                            <td colspan="5" class="empty-message">
-                                No monitoring records available yet.
-                            </td>
-                        </tr>
-                    `;
-                    return;
-                }
+            records.forEach(function(record) {
+                const row = document.createElement("tr");
 
-                result.records.forEach(function(record) {
-                    const row = document.createElement("tr");
+                const observationDate = new Date(
+                    record.observation_date + "T00:00:00"
+                );
 
-                    const date = new Date(
-                        record.observation_date + "T00:00:00"
-                    )
-
-                    const values = [
-                        record.mango_variety,
-                        record.tree_condition,
-                        record.growth_stage,
-                        date.toLocaleDateString("en-PH"),
-                        record.remarks || "None"
+                const values = [
+                    record.mango_variety,
+                    record.tree_condition,
+                    record.growth_stage,
+                    observationDate.toLocaleDateString("en-PH"),
+                    record.remarks || "None"
                 ];
 
                 values.forEach(function(value) {
@@ -335,73 +334,115 @@
 
                 monitoringTable.appendChild(row);
             });
-
-        } catch (error) {
-            console.error("Loading monitoring records error:", error);
-            message.textContent = error.message;
-        }
-    }
-
-
-    // SAVE MONITORING RECORD
-    monitoringForm.addEventListener("submit", async function(event) {
-        event.preventDefault();
-
-        const variety = document.getElementById("mangoVariety").value;
-        const condition = document.getElementById("treeCondition").value;
-        const stage = document.getElementById("growthStage").value;
-        const date = document.getElementById("observationDate").value;
-        const remarks = document.getElementById("remarks").value;
-
-        if (!variety || !condition || !stage || !date) {
-            message.textContent = "Please complete all required fields.";
-            return;
         }
 
-        const selectedDate = new Date(date + "T00:00:00");
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
+        // LOAD RECORDS FROM THE DATABASE
+        async function loadMonitoringRecords() {
+            try {
+                message.textContent = "Loading monitoring records...";
 
-        if (selectedDate > today) {
-            message.textContent = "Please select a valid observation date.";
-            return;
+                const response = await fetch("/api/mango-monitoring", {
+                    credentials: "same-origin"
+                });
+
+                const result = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(
+                        result.message || "Unable to load monitoring records."
+                    );
+                }
+
+                renderRecords(result.records || []);
+
+                message.textContent =
+                    "Monitoring records loaded successfully.";
+
+            } catch (error) {
+                console.error("Load monitoring records error:", error);
+
+                message.textContent = error.message;
+            }
         }
 
-        try {
-            const response = await fetch("/api/mango-monitoring", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({
-                    mango_variety: variety,
-                    tree_condition: condition,
-                    growth_stage: stage,
-                    observation_date: date,
-                    remarks: remarks
-                })
-            });
+        // SAVE MONITORING RECORD TO THE DATABASE
+        monitoringForm.addEventListener("submit", async function(event) {
+            event.preventDefault();
 
-            const result = await response.json();
+            const variety = document.getElementById("mangoVariety").value;
+            const condition = document.getElementById("treeCondition").value;
+            const stage = document.getElementById("growthStage").value;
+            const date = document.getElementById("observationDate").value;
+            const remarks = document.getElementById("remarks").value.trim();
 
-            if (!response.ok) {
-                throw new Error(result.message || "Unable to save record.");
+            if (!variety || !condition || !stage || !date) {
+                message.textContent =
+                    "Please complete all required fields.";
+                return;
             }
 
-            message.textContent = "Monitoring record saved successfully!";
+            const selectedDate = new Date(date + "T00:00:00");
+            const today = new Date();
 
-            monitoringForm.reset();
+            today.setHours(0, 0, 0, 0);
 
-            await loadMonitoringRecords();
+            if (selectedDate > today) {
+                message.textContent =
+                    "Please select a valid observation date.";
+                return;
+            }
 
-        } catch (error) {
-            console.error("Saving monitoring record error:", error);
-            message.textContent = error.message;
-        }
-    });
+            const saveButton = monitoringForm.querySelector(
+                'button[type="submit"]'
+            );
 
-    // DISPLAY RECORDS WHEN PAGE OPENS
-    loadMonitoringRecords();
+            try {
+                saveButton.disabled = true;
+                message.textContent = "Saving monitoring record...";
+
+                const response = await fetch("/api/mango-monitoring", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    credentials: "same-origin",
+                    body: JSON.stringify({
+                        mango_variety: variety,
+                        tree_condition: condition,
+                        growth_stage: stage,
+                        observation_date: date,
+                        remarks: remarks
+                    })
+                });
+
+                const result = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(
+                        result.message || "Unable to save monitoring record."
+                    );
+                }
+
+                monitoringForm.reset();
+
+                // REFRESH THE TABLE AFTER SAVING
+                await loadMonitoringRecords();
+
+                message.textContent =
+                    result.message || "Monitoring record saved successfully!";
+
+            } catch (error) {
+                console.error("Save monitoring record error:", error);
+
+                message.textContent = error.message;
+
+            } finally {
+                saveButton.disabled = false;
+            }
+        });
+
+        // AUTOMATICALLY LOAD DATABASE RECORDS WHEN PAGE OPENS
+        loadMonitoringRecords();
 
     </script>
 
