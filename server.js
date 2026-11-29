@@ -3,9 +3,11 @@ const express = require('express');
 const path = require('path');
 const bcrypt = require('bcryptjs');
 const session = require('express-session');
-const db = require('./db');
+const MySQLStore = require('express-mysql-session')(session);
 
 require('dotenv').config();
+
+const db = require('./db');
 
 const app = express();
 
@@ -22,13 +24,18 @@ app.use(express.urlencoded({ extended: true }));
 // SESSION CONFIGURATION
 // =========================
 
+app.set('trust proxy', 1);
+
+const sessionStore = new MySQLStore({}, db);
+
 app.use(session({
     secret: process.env.SESSION_SECRET,
+    store: sessionStore,
     resave: false,
     saveUninitialized: false,
     cookie: {
         httpOnly: true,
-        secure: false,
+        secure: process.env.NODE_ENV === 'production',
         sameSite: 'lax',
         maxAge: 1000 * 60 * 60 * 2
     }
