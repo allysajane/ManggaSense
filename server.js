@@ -43,6 +43,48 @@ app.use(session({
 
 
 // =========================
+// HELPER: GET PHILIPPINES DATE
+// =========================
+
+function getPhilippinesDate() {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Manila',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+    }).formatToParts(new Date());
+
+    const year = parts.find(part => part.type === 'year').value;
+    const month = parts.find(part => part.type === 'month').value;
+    const day = parts.find(part => part.type === 'day').value;
+
+    return `${year}-${month}-${day}`;
+}
+
+
+// =========================
+// HELPER: VALIDATE DATE
+// =========================
+
+function isValidDateString(dateString) {
+    if (typeof dateString !== 'string') {
+        return false;
+    }
+
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateString)) {
+        return false;
+    }
+
+    const date = new Date(`${dateString}T00:00:00.000Z`);
+
+    return (
+        !Number.isNaN(date.getTime()) &&
+        date.toISOString().slice(0, 10) === dateString
+    );
+}
+
+
+// =========================
 // PROTECTED PAGE ROUTES
 // =========================
 
@@ -91,6 +133,17 @@ app.get('/mango-monitoring.html', (req, res) => {
 });
 
 
+// REPORTS PAGE
+
+app.get('/reports.html', (req, res) => {
+    if (!req.session.user) {
+        return res.redirect('/');
+    }
+
+    res.sendFile(path.join(__dirname, 'public', 'reports.html'));
+});
+
+
 // =========================
 // DATABASE HEALTH CHECK
 // =========================
@@ -124,7 +177,16 @@ app.post('/api/register', async (req, res) => {
     try {
         const { name, email, password, confirmPassword } = req.body;
 
-        if (!name || !email || !password || !confirmPassword) {
+        if (
+            typeof name !== 'string' ||
+            typeof email !== 'string' ||
+            typeof password !== 'string' ||
+            typeof confirmPassword !== 'string' ||
+            !name.trim() ||
+            !email.trim() ||
+            !password ||
+            !confirmPassword
+        ) {
             return res.status(400).json({
                 success: false,
                 message: 'Please complete all required fields.'
@@ -500,8 +562,7 @@ app.post('/api/mango-monitoring', async (req, res) => {
             cleanVariety.length > 100 ||
             cleanCondition.length > 50 ||
             cleanStage.length > 50 ||
-            !/^\d{4}-\d{2}-\d{2}$/.test(cleanDate) ||
-            Number.isNaN(Date.parse(cleanDate + 'T00:00:00'))
+            !isValidDateString(cleanDate)
         ) {
             return res.status(400).json({
                 success: false,
@@ -578,6 +639,140 @@ app.get('/api/mango-monitoring', async (req, res) => {
         res.status(500).json({
             success: false,
             message: 'Unable to retrieve monitoring records.'
+        });
+    }
+});
+
+
+// =========================
+// SAVE HARVEST RECORD
+// =========================
+
+app.post('/api/harvest-alerts', async (req, res) => {
+    try {
+        if (!req.session.user) {
+            return res.status(401).json({
+                success: false,
+                message: 'Please log in to save a harvest record.'
+            });
+        }
+
+        const { mango_variety, flowering_date } = req.body;
+
+        if (
+            typeof mango_variety !== 'string' ||
+            typeof flowering_date !== 'string'
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: 'Please complete all required fields.'
+            });
+        }
+
+        const cleanVariety = mango_variety.trim();
+        const cleanDate = flowering_date.trim();
+
+        if (!cleanVariety || cleanVariety.length > 100) {
+            return res.status(400).json({
+                success: false,
+                message: 'Please enter a valid mango variety.'
+            });
+        }
+
+        if (!isValidDateString(cleanDate)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Please enter a valid flowering date.'
+            });
+        }
+
+        // Reject flowering dates later than today's date in the Philippines.
+        const today = getPhilippinesDate();
+
+        if (cleanDate > today) {
+            return res.status(400).json({
+                success: false,
+                message: 'Flowering date cannot be in the future.'
+            });
+        }
+
+        // Estimate harvest 120 days after flowering.
+        // This is a preliminary estimate, not a validated harvest recommendation.
+        const floweringDate = new Date(`${cleanDate}T00:00:00.000Z`);
+
+        const estimatedDate = new Date(floweringDate);
+        estimatedDate.setUTCDate(estimatedDate.getUTCDate() + 120);
+
+        const estimatedHarvestDate = estimatedDate.toISOString().slice(0, 10);
+
+        // Always use the authenticated user's ID.
+        // Never accept user_id from the browser request body.
+        await db.query(
+            `INSERT INTO harvest_records
+            (user_id, mango_variety, flowering_date, estimated_harvest_date)
+            VALUES (?, ?, ?, ?)`,
+            [
+                req.session.user.id,
+                cleanVariety,
+                cleanDate,
+                estimatedHarvestDate
+            ]
+        );
+
+        return res.status(201).json({
+            success: true,
+            message: 'Harvest record saved successfully!',
+            estimated_harvest_date: estimatedHarvestDate
+        });
+
+    } catch (error) {
+        console.error('Save harvest record error:', error);
+
+        return res.status(500).json({
+            success: false,
+            message: 'Unable to save harvest record.'
+        });
+    }
+});
+
+
+// =========================
+// GET CURRENT USER HARVEST RECORDS
+// =========================
+
+app.get('/api/harvest-alerts', async (req, res) => {
+    try {
+        if (!req.session.user) {
+            return res.status(401).json({
+                success: false,
+                message: 'Please log in to view harvest records.'
+            });
+        }
+
+        const [records] = await db.query(
+            `SELECT
+                id,
+                mango_variety,
+                flowering_date,
+                estimated_harvest_date,
+                created_at
+             FROM harvest_records
+             WHERE user_id = ?
+             ORDER BY estimated_harvest_date ASC, id DESC`,
+            [req.session.user.id]
+        );
+
+        return res.json({
+            success: true,
+            records
+        });
+
+    } catch (error) {
+        console.error('Retrieve harvest records error:', error);
+
+        return res.status(500).json({
+            success: false,
+            message: 'Unable to retrieve harvest records.'
         });
     }
 });

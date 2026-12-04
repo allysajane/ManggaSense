@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -24,7 +25,7 @@
 
         .container {
             width: 100%;
-            max-width: 750px;
+            max-width: 850px;
             background: white;
             padding: 35px;
             border-radius: 20px;
@@ -78,6 +79,11 @@
             background: #367c5b;
         }
 
+        button:disabled {
+            background: #91b9a4;
+            cursor: not-allowed;
+        }
+
         .result {
             display: none;
             margin-top: 25px;
@@ -93,9 +99,104 @@
             margin-bottom: 10px;
         }
 
+        .message {
+            display: none;
+            margin-top: 20px;
+            padding: 12px;
+            border-radius: 8px;
+            line-height: 1.5;
+        }
+
+        .success-message {
+            display: block;
+            background: #effaf3;
+            color: #28634d;
+            border: 1px solid #b8ddc5;
+        }
+
+        .error-message {
+            display: block;
+            background: #fff0f0;
+            color: #a12b2b;
+            border: 1px solid #efbaba;
+        }
+
+        /* SAVED HARVEST RECORDS */
+
+        .records-section {
+            margin-top: 35px;
+            padding: 22px;
+            background: #f5fbf6;
+            border: 1px solid #c9e4d2;
+            border-radius: 12px;
+        }
+
+        .records-section h2 {
+            color: #28634d;
+            margin-bottom: 8px;
+        }
+
+        .records-description {
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 18px;
+            line-height: 1.5;
+        }
+
+        .records-message {
+            padding: 15px;
+            background: white;
+            border: 1px solid #d7e8dc;
+            border-radius: 8px;
+            color: #666;
+            text-align: center;
+            line-height: 1.5;
+        }
+
+        .table-wrapper {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        .records-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .records-table th,
+        .records-table td {
+            padding: 13px 12px;
+            border-bottom: 1px solid #e2eee5;
+            text-align: left;
+            font-size: 14px;
+            white-space: nowrap;
+        }
+
+        .records-table th {
+            background: #4c9b76;
+            color: white;
+        }
+
+        .records-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .status-upcoming {
+            color: #28634d;
+            font-weight: bold;
+        }
+
+        .status-reached {
+            color: #a16b20;
+            font-weight: bold;
+        }
+
         .button-group {
             display: flex;
-            justify-content: space-between;
+            justify-content: flex-start;
             margin-top: 30px;
             gap: 10px;
         }
@@ -105,6 +206,25 @@
             color: #777;
             font-size: 13px;
             line-height: 1.5;
+        }
+
+        @media (max-width: 600px) {
+            body {
+                padding: 15px;
+                align-items: flex-start;
+            }
+
+            .container {
+                padding: 22px;
+            }
+
+            .records-section {
+                padding: 15px;
+            }
+
+            h1 {
+                font-size: 26px;
+            }
         }
     </style>
 </head>
@@ -119,10 +239,13 @@
             Monitor your mango flowering dates and estimated harvest schedule.
         </p>
 
+        <!-- HARVEST RECORD FORM -->
+
         <form id="harvestForm">
 
             <div class="form-group">
                 <label for="mangoVariety">Mango Variety</label>
+
                 <select id="mangoVariety" required>
                     <option value="">Select Mango Variety</option>
                     <option value="Carabao">Carabao</option>
@@ -134,81 +257,597 @@
 
             <div class="form-group">
                 <label for="floweringDate">Flowering Date</label>
-                <input type="date" id="floweringDate" required>
+
+                <input
+                    type="date"
+                    id="floweringDate"
+                    required
+                >
             </div>
 
-            <button type="submit">Calculate Harvest Date</button>
+            <button type="submit" id="saveButton">
+                Save Harvest Record
+            </button>
 
         </form>
 
+        <!-- SUCCESS OR ERROR MESSAGE -->
+
+        <div
+            class="message"
+            id="message"
+            role="status"
+            aria-live="polite"
+        ></div>
+
+        <!-- LATEST HARVEST RESULT -->
+
         <div class="result" id="result">
+
             <h2>Harvest Schedule</h2>
-            <p><strong>Mango Variety:</strong> <span id="displayVariety"></span></p>
-            <p><strong>Flowering Date:</strong> <span id="displayFlowering"></span></p>
-            <p><strong>Estimated Harvest Date:</strong> <span id="displayHarvest"></span></p>
-            <p><strong>Status:</strong> <span id="displayStatus"></span></p>
+
+            <p>
+                <strong>Mango Variety:</strong>
+                <span id="displayVariety"></span>
+            </p>
+
+            <p>
+                <strong>Flowering Date:</strong>
+                <span id="displayFlowering"></span>
+            </p>
+
+            <p>
+                <strong>Estimated Harvest Date:</strong>
+                <span id="displayHarvest"></span>
+            </p>
+
+            <p>
+                <strong>Status:</strong>
+                <span id="displayStatus"></span>
+            </p>
+
         </div>
 
+        <!-- SAVED HARVEST RECORDS -->
+
+        <section class="records-section">
+
+            <h2>Saved Harvest Records</h2>
+
+            <p class="records-description">
+                View your previously saved mango harvest schedules.
+            </p>
+
+            <div id="recordsMessage" class="records-message" role="status">
+                Loading your harvest records...
+            </div>
+
+            <div class="table-wrapper" id="recordsTableWrapper" hidden>
+
+                <table class="records-table">
+
+                    <thead>
+                        <tr>
+                            <th>Mango Variety</th>
+                            <th>Flowering Date</th>
+                            <th>Estimated Harvest Date</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="recordsTableBody"></tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
         <p class="note">
-            Note: The 120-day period is a preliminary example estimate, not a
-            validated harvest recommendation. Actual harvest timing varies by
-            mango variety, growing conditions, and fruit maturity. Check the
-            fruit before deciding to harvest.
+            Note: The 120-day period is a preliminary example estimate,
+            not a validated harvest recommendation. Actual harvest timing
+            varies by mango variety, growing conditions, and fruit maturity.
+            Check the fruit before deciding to harvest.
         </p>
 
         <div class="button-group">
-            <a href="/dashboard.html" class="back-button">← Back</a>
+
+            <a href="/dashboard.html" class="back-button">
+                ← Back
+            </a>
+
         </div>
 
     </div>
 
     <script>
+
+        // =========================
+        // ELEMENT REFERENCES
+        // =========================
+
         const harvestForm = document.getElementById("harvestForm");
 
-        harvestForm.addEventListener("submit", function(event) {
-            event.preventDefault();
+        const mangoVariety = document.getElementById("mangoVariety");
 
-            const variety = document.getElementById("mangoVariety").value;
-            const floweringDate = document.getElementById("floweringDate").value;
+        const floweringDate = document.getElementById("floweringDate");
 
-            if (!variety || !floweringDate) {
-                alert("Please complete all fields.");
-                return;
-            }
+        const saveButton = document.getElementById("saveButton");
 
-            const flowering = new Date(floweringDate + "T00:00:00");
+        const result = document.getElementById("result");
+
+        const message = document.getElementById("message");
+
+        const recordsMessage = document.getElementById("recordsMessage");
+
+        const recordsTableWrapper = document.getElementById("recordsTableWrapper");
+
+        const recordsTableBody = document.getElementById("recordsTableBody");
+
+
+        // =========================
+        // DATE HELPERS
+        // =========================
+
+        function getLocalDateString() {
+
             const today = new Date();
-            today.setHours(0, 0, 0, 0);
 
-            if (flowering > today) {
-                alert("Please select a flowering date that is not in the future.");
-                return;
+            const year = today.getFullYear();
+
+            const month = String(today.getMonth() + 1).padStart(2, "0");
+
+            const day = String(today.getDate()).padStart(2, "0");
+
+            return `${year}-${month}-${day}`;
+
+        }
+
+
+        function formatDate(dateString) {
+
+            if (!dateString) {
+                return "Not available";
             }
 
-            const harvest = new Date(flowering);
-            harvest.setDate(harvest.getDate() + 120);
+            // Handle date strings returned by the database.
 
-            const formatDate = date => date.toLocaleDateString("en-PH", {
+            const cleanDate = String(dateString).substring(0, 10);
+
+            const [year, month, day] = cleanDate.split("-").map(Number);
+
+            const date = new Date(year, month - 1, day);
+
+            if (
+                date.getFullYear() !== year ||
+                date.getMonth() !== month - 1 ||
+                date.getDate() !== day
+            ) {
+                return "Invalid date";
+            }
+
+            return date.toLocaleDateString("en-PH", {
                 year: "numeric",
                 month: "long",
                 day: "numeric"
             });
 
-            let status;
+        }
 
-            if (today < harvest) {
-                status = "Upcoming Harvest";
-            } else {
-                status = "Estimated Date Reached - Check Fruit Maturity";
+
+        function getHarvestStatus(harvestDate) {
+
+            const cleanDate = String(harvestDate).substring(0, 10);
+
+            if (cleanDate > getLocalDateString()) {
+                return "Upcoming Harvest";
             }
 
-            document.getElementById("displayVariety").textContent = variety;
-            document.getElementById("displayFlowering").textContent = formatDate(flowering);
-            document.getElementById("displayHarvest").textContent = formatDate(harvest);
-            document.getElementById("displayStatus").textContent = status;
+            return "Estimated Date Reached - Check Fruit Maturity";
 
-            document.getElementById("result").style.display = "block";
+        }
+
+
+        // =========================
+        // DISPLAY MESSAGE
+        // =========================
+
+        function showMessage(text, type) {
+
+            message.textContent = text;
+
+            message.className = "message " + type;
+
+        }
+
+
+        // =========================
+        // HIDE PREVIOUS RESULT
+        // =========================
+
+        function clearResult() {
+
+            result.style.display = "none";
+
+            message.style.display = "none";
+
+            message.textContent = "";
+
+        }
+
+
+        // =========================
+        // LOAD SAVED HARVEST RECORDS
+        // =========================
+
+        async function loadHarvestRecords() {
+
+            recordsMessage.hidden = false;
+
+            recordsMessage.textContent = "Loading your harvest records...";
+
+            recordsTableWrapper.hidden = true;
+
+            recordsTableBody.replaceChildren();
+
+            try {
+
+                const response = await fetch("/api/harvest-alerts", {
+
+                    method: "GET",
+
+                    credentials: "same-origin",
+
+                    headers: {
+                        "Accept": "application/json"
+                    }
+
+                });
+
+
+                const data = await response.json();
+
+
+                if (!response.ok || !data.success) {
+
+                    if (response.status === 401) {
+                        throw new Error(
+                            "Your session has expired. Please log in again."
+                        );
+                    }
+
+                    throw new Error(
+                        data.message || "Unable to load harvest records."
+                    );
+
+                }
+
+
+                const records = Array.isArray(data.records)
+                    ? data.records
+                    : [];
+
+
+                if (records.length === 0) {
+
+                    recordsMessage.textContent =
+                        "You have no saved harvest records yet.";
+
+                    return;
+
+                }
+
+
+                // Display each record returned by the authenticated API.
+
+                records.forEach(function(record) {
+
+                    const row = document.createElement("tr");
+
+                    const varietyCell = document.createElement("td");
+
+                    const floweringCell = document.createElement("td");
+
+                    const harvestCell = document.createElement("td");
+
+                    const statusCell = document.createElement("td");
+
+
+                    const variety = document.createTextNode(
+                        record.mango_variety || "Not available"
+                    );
+
+                    varietyCell.appendChild(variety);
+
+
+                    floweringCell.textContent =
+                        formatDate(record.flowering_date);
+
+
+                    harvestCell.textContent =
+                        formatDate(record.estimated_harvest_date);
+
+
+                    const status = getHarvestStatus(
+                        record.estimated_harvest_date
+                    );
+
+                    statusCell.textContent = status;
+
+                    if (status === "Upcoming Harvest") {
+                        statusCell.className = "status-upcoming";
+                    } else {
+                        statusCell.className = "status-reached";
+                    }
+
+
+                    row.appendChild(varietyCell);
+
+                    row.appendChild(floweringCell);
+
+                    row.appendChild(harvestCell);
+
+                    row.appendChild(statusCell);
+
+                    recordsTableBody.appendChild(row);
+
+                });
+
+
+                recordsMessage.hidden = true;
+
+                recordsTableWrapper.hidden = false;
+
+
+            } catch (error) {
+
+                console.error("Loading harvest records error:", error);
+
+                recordsMessage.textContent = error.message ||
+                    "Unable to load your harvest records. Please refresh the page.";
+
+            }
+
+        }
+
+
+        // =========================
+        // SAVE HARVEST RECORD
+        // =========================
+
+        harvestForm.addEventListener("submit", async function(event) {
+
+            event.preventDefault();
+
+            clearResult();
+
+            const variety = mangoVariety.value;
+
+            const flowering = floweringDate.value;
+
+
+            if (!variety || !flowering) {
+
+                showMessage(
+                    "Please complete all required fields.",
+                    "error-message"
+                );
+
+                return;
+
+            }
+
+
+            // Validate date format.
+
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(flowering)) {
+
+                showMessage(
+                    "Please enter a valid flowering date.",
+                    "error-message"
+                );
+
+                return;
+
+            }
+
+
+            // Validate actual calendar date.
+
+            const [year, month, day] = flowering.split("-").map(Number);
+
+            const floweringDateObject = new Date(
+                year,
+                month - 1,
+                day
+            );
+
+
+            if (
+                floweringDateObject.getFullYear() !== year ||
+                floweringDateObject.getMonth() !== month - 1 ||
+                floweringDateObject.getDate() !== day
+            ) {
+
+                showMessage(
+                    "Please enter a valid calendar date.",
+                    "error-message"
+                );
+
+                return;
+
+            }
+
+
+            // Prevent future flowering dates.
+
+            if (flowering > getLocalDateString()) {
+
+                showMessage(
+                    "Please select a flowering date that is not in the future.",
+                    "error-message"
+                );
+
+                return;
+
+            }
+
+
+            try {
+
+                saveButton.disabled = true;
+
+                saveButton.textContent = "Saving Record...";
+
+
+                // Send harvest information to the backend.
+
+                const response = await fetch("/api/harvest-alerts", {
+
+                    method: "POST",
+
+                    credentials: "same-origin",
+
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+
+                    body: JSON.stringify({
+
+                        mango_variety: variety,
+
+                        flowering_date: flowering
+
+                    })
+
+                });
+
+
+                const data = await response.json();
+
+
+                // Check server response.
+
+                if (!response.ok || !data.success) {
+
+                    if (response.status === 401) {
+
+                        throw new Error(
+                            "Your session has expired. Please log in again."
+                        );
+
+                    }
+
+                    throw new Error(
+                        data.message || "Unable to save harvest record."
+                    );
+
+                }
+
+
+                // Use the harvest date calculated by the backend.
+
+                const harvestDate = data.estimated_harvest_date;
+
+                if (
+                    typeof harvestDate !== "string" ||
+                    !/^\d{4}-\d{2}-\d{2}$/.test(harvestDate)
+                ) {
+
+                    throw new Error(
+                        "The server returned an invalid harvest date."
+                    );
+
+                }
+
+
+                const [hy, hm, hd] = harvestDate.split("-").map(Number);
+
+                const harvestDateObject = new Date(hy, hm - 1, hd);
+
+
+                if (
+                    harvestDateObject.getFullYear() !== hy ||
+                    harvestDateObject.getMonth() !== hm - 1 ||
+                    harvestDateObject.getDate() !== hd
+                ) {
+
+                    throw new Error(
+                        "The server returned an invalid harvest date."
+                    );
+
+                }
+
+
+                // Display the saved harvest information.
+
+                document.getElementById("displayVariety").textContent =
+                    variety;
+
+                document.getElementById("displayFlowering").textContent =
+                    formatDate(flowering);
+
+                document.getElementById("displayHarvest").textContent =
+                    formatDate(harvestDate);
+
+                document.getElementById("displayStatus").textContent =
+                    getHarvestStatus(harvestDate);
+
+
+                result.style.display = "block";
+
+
+                showMessage(
+                    "Harvest record saved successfully to your account!",
+                    "success-message"
+                );
+
+
+                // Refresh the saved records table immediately.
+
+                await loadHarvestRecords();
+
+
+                // Clear the form after a successful save.
+
+                harvestForm.reset();
+
+
+            } catch (error) {
+
+                console.error("Harvest saving error:", error);
+
+                showMessage(
+                    error.message || "Something went wrong. Please try again.",
+                    "error-message"
+                );
+
+            } finally {
+
+                saveButton.disabled = false;
+
+                saveButton.textContent = "Save Harvest Record";
+
+            }
+
         });
+
+
+        // =========================
+        // CLEAR OLD RESULT WHEN FORM CHANGES
+        // =========================
+
+        mangoVariety.addEventListener("change", clearResult);
+
+        floweringDate.addEventListener("change", clearResult);
+
+
+        // =========================
+        // LOAD RECORDS WHEN PAGE OPENS
+        // =========================
+
+        loadHarvestRecords();
+
     </script>
 
 </body>

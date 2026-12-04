@@ -1,14 +1,11 @@
 
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>ManggaSense | Reports</title>
 
-    <!-- Chart.js -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <style>
@@ -22,11 +19,7 @@
         body {
             min-height: 100vh;
             background: linear-gradient(
-                135deg,
-                #a6e6cf,
-                #A9DCCB,
-                #efed7b,
-                #bfe5d8
+                135deg, #a6e6cf, #A9DCCB, #efed7b, #bfe5d8
             );
             padding: 35px 20px;
             color: #365F56;
@@ -131,8 +124,6 @@
             font-size: 30px;
             font-weight: bold;
         }
-
-        /* CHARTS */
 
         .charts-grid {
             display: grid;
@@ -254,14 +245,11 @@
 
     <header class="header">
         <h1>ManggaSense Reports</h1>
-        <p>Mango Quality and Monitoring Records Summary</p>
+        <p>Mango Quality, Monitoring, and Harvest Timing Records Summary</p>
     </header>
 
     <div class="top-actions">
-
-        <a href="/dashboard.html" class="back-button">
-            Back
-        </a>
+        <a href="/dashboard.html" class="back-button">Back</a>
 
         <button
             type="button"
@@ -269,10 +257,9 @@
             id="refreshButton">
             Refresh Reports
         </button>
-
     </div>
 
-    <!-- REPORT OVERVIEW -->
+    <!-- GRADING SUMMARY -->
 
     <h2 class="section-title">Reports Overview</h2>
 
@@ -313,6 +300,24 @@
 
     </section>
 
+    <!-- HARVEST SUMMARY -->
+
+    <h2 class="section-title">Harvest Timing Summary</h2>
+
+    <section class="summary-cards">
+
+        <div class="summary-card">
+            <h3>Total Harvest Records</h3>
+            <p id="totalHarvest">0</p>
+        </div>
+
+        <div class="summary-card">
+            <h3>Upcoming Estimated Harvests</h3>
+            <p id="upcomingHarvest">0</p>
+        </div>
+
+    </section>
+
     <!-- CHARTS -->
 
     <h2 class="section-title">Visual Reports and Data Analysis</h2>
@@ -321,7 +326,6 @@
 
         <div class="chart-card">
             <h3>Mango Quality Grade Distribution</h3>
-
             <div class="chart-container">
                 <canvas id="gradeBarChart"></canvas>
             </div>
@@ -329,7 +333,6 @@
 
         <div class="chart-card">
             <h3>Mango Quality Percentage</h3>
-
             <div class="chart-container">
                 <canvas id="gradePieChart"></canvas>
             </div>
@@ -337,7 +340,6 @@
 
         <div class="chart-card">
             <h3>Monitoring Records by Growth Stage</h3>
-
             <div class="chart-container">
                 <canvas id="growthStageChart"></canvas>
             </div>
@@ -347,12 +349,9 @@
 
     <!-- GRADING TABLE -->
 
-    <h2 class="section-title">
-        Recent Mango Quality Grading Records
-    </h2>
+    <h2 class="section-title">Recent Mango Quality Grading Records</h2>
 
     <div class="table-container">
-
         <table>
             <thead>
                 <tr>
@@ -373,17 +372,13 @@
                 </tr>
             </tbody>
         </table>
-
     </div>
 
     <!-- MONITORING TABLE -->
 
-    <h2 class="section-title">
-        Recent Mango Monitoring Records
-    </h2>
+    <h2 class="section-title">Recent Mango Monitoring Records</h2>
 
     <div class="table-container">
-
         <table>
             <thead>
                 <tr>
@@ -403,7 +398,31 @@
                 </tr>
             </tbody>
         </table>
+    </div>
 
+    <!-- HARVEST TABLE -->
+
+    <h2 class="section-title">Recent Harvest Timing Records</h2>
+
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Mango Variety</th>
+                    <th>Flowering Date</th>
+                    <th>Estimated Harvest Date</th>
+                </tr>
+            </thead>
+
+            <tbody id="harvestTableBody">
+                <tr>
+                    <td colspan="4" class="empty-message">
+                        Loading harvest records...
+                    </td>
+                </tr>
+            </tbody>
+        </table>
     </div>
 
     <p id="statusMessage" class="status-message"></p>
@@ -412,11 +431,27 @@
 
 <script>
 
+    // =====================================
+    // API CONFIGURATION
+    // =====================================
+
+    const API = {
+        grading: "/api/mango-grading",
+        monitoring: "/api/mango-monitoring",
+
+        // ASSUMED ENDPOINT:
+        // Replace this with the actual harvest API route
+        // found in your server.js.
+        harvest: "/api/harvest-alerts"
+    };
+
     let gradeBarChart = null;
     let gradePieChart = null;
     let growthStageChart = null;
 
-    // FORMAT DATE
+    // =====================================
+    // DATE FUNCTIONS
+    // =====================================
 
     function formatDate(value) {
 
@@ -431,32 +466,45 @@
         }
 
         return date.toLocaleDateString("en-PH");
-
     }
 
+    function isUpcomingHarvest(value) {
 
-    // CREATE TABLE CELL
+        if (!value) return false;
+
+        const date = new Date(
+            String(value).replace(" ", "T")
+        );
+
+        if (isNaN(date.getTime())) return false;
+
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+
+        date.setHours(0, 0, 0, 0);
+
+        return date >= today;
+    }
+
+    // =====================================
+    // TABLE FUNCTIONS
+    // =====================================
 
     function addCell(row, value) {
 
         const cell = document.createElement("td");
 
         cell.textContent =
-            value === null || value === undefined
+            value === null || value === undefined || value === ""
                 ? "N/A"
                 : String(value);
 
         row.appendChild(cell);
-
     }
-
-
-    // TABLE MESSAGE
 
     function showTableMessage(tableId, colspan, message) {
 
-        const tableBody =
-            document.getElementById(tableId);
+        const tableBody = document.getElementById(tableId);
 
         tableBody.replaceChildren();
 
@@ -469,11 +517,11 @@
 
         row.appendChild(cell);
         tableBody.appendChild(row);
-
     }
 
-
+    // =====================================
     // DISPLAY GRADING RECORDS
+    // =====================================
 
     function displayGradingRecords(records) {
 
@@ -491,7 +539,6 @@
             );
 
             return;
-
         }
 
         records.slice(0, 10).forEach(record => {
@@ -506,13 +553,12 @@
             addCell(row, formatDate(record.created_at));
 
             tableBody.appendChild(row);
-
         });
-
     }
 
-
+    // =====================================
     // DISPLAY MONITORING RECORDS
+    // =====================================
 
     function displayMonitoringRecords(records) {
 
@@ -530,7 +576,6 @@
             );
 
             return;
-
         }
 
         records.slice(0, 10).forEach(record => {
@@ -544,13 +589,76 @@
             addCell(row, formatDate(record.observation_date));
 
             tableBody.appendChild(row);
-
         });
-
     }
 
+    // =====================================
+    // HARVEST FIELD MAPPING
+    // =====================================
 
+    // Supports common field names.
+    // Confirm these against your actual database/API.
+
+    function getHarvestFields(record) {
+
+        return {
+            id: record.id,
+
+            variety:
+                record.mango_variety ??
+                record.variety,
+
+            floweringDate:
+                record.flowering_date ??
+                record.floweringDate,
+
+            harvestDate:
+                record.estimated_harvest_date ??
+                record.harvest_date ??
+                record.estimatedHarvestDate
+        };
+    }
+
+    // =====================================
+    // DISPLAY HARVEST RECORDS
+    // =====================================
+
+    function displayHarvestRecords(records) {
+
+        const tableBody =
+            document.getElementById("harvestTableBody");
+
+        tableBody.replaceChildren();
+
+        if (!records.length) {
+
+            showTableMessage(
+                "harvestTableBody",
+                4,
+                "No harvest timing records found."
+            );
+
+            return;
+        }
+
+        records.slice(0, 10).forEach(record => {
+
+            const harvest = getHarvestFields(record);
+
+            const row = document.createElement("tr");
+
+            addCell(row, harvest.id);
+            addCell(row, harvest.variety);
+            addCell(row, formatDate(harvest.floweringDate));
+            addCell(row, formatDate(harvest.harvestDate));
+
+            tableBody.appendChild(row);
+        });
+    }
+
+    // =====================================
     // NORMALIZE QUALITY GRADE
+    // =====================================
 
     function normalizeGrade(value) {
 
@@ -571,17 +679,17 @@
         }
 
         return "Other";
-
     }
 
-
-    // CREATE OR UPDATE CHARTS
+    // =====================================
+    // UPDATE CHARTS
+    // =====================================
 
     function updateCharts(gradingRecords, monitoringRecords) {
 
         if (typeof Chart === "undefined") {
             throw new Error(
-                "Chart library could not be loaded. Please check your internet connection."
+                "Chart library could not be loaded. Check your internet connection."
             );
         }
 
@@ -598,7 +706,6 @@
             if (grades[grade] !== undefined) {
                 grades[grade]++;
             }
-
         });
 
         const gradeLabels = Object.keys(grades);
@@ -609,7 +716,6 @@
             "#E7C65A",
             "#D88B72"
         ];
-
 
         // BAR CHART
 
@@ -655,7 +761,6 @@
             }
         );
 
-
         // PIE CHART
 
         if (gradePieChart) {
@@ -691,8 +796,7 @@
             }
         );
 
-
-        // GROWTH STAGE BAR CHART
+        // GROWTH STAGE CHART
 
         const growthStages = {};
 
@@ -704,7 +808,6 @@
 
             growthStages[stage] =
                 (growthStages[stage] || 0) + 1;
-
         });
 
         const stageLabels = Object.keys(growthStages);
@@ -756,11 +859,45 @@
                 }
             }
         );
-
     }
 
-
+    // =====================================
     // LOAD REPORTS FROM DATABASE
+    // =====================================
+
+    async function fetchRecords(endpoint, label) {
+
+        const response = await fetch(endpoint, {
+            method: "GET",
+            credentials: "same-origin",
+            headers: {
+                "Accept": "application/json"
+            }
+        });
+
+        if (response.status === 401) {
+            throw new Error(
+                "Your session is not authenticated. Please log in again."
+            );
+        }
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+            throw new Error(
+                result.message ||
+                "Unable to retrieve " + label + " records."
+            );
+        }
+
+        if (!Array.isArray(result.records)) {
+            throw new Error(
+                "Invalid " + label + " records response."
+            );
+        }
+
+        return result.records;
+    }
 
     async function loadReports() {
 
@@ -777,95 +914,23 @@
 
         try {
 
-            const [gradingResponse, monitoringResponse] =
-                await Promise.all([
+            // FETCH ALL THREE REPORT DATA SOURCES
 
-                    fetch("/api/mango-grading", {
-                        method: "GET",
-                        credentials: "same-origin",
-                        headers: {
-                            "Accept": "application/json"
-                        }
-                    }),
+            const [
+                gradingRecords,
+                monitoringRecords,
+                harvestRecords
+            ] = await Promise.all([
 
-                    fetch("/api/mango-monitoring", {
-                        method: "GET",
-                        credentials: "same-origin",
-                        headers: {
-                            "Accept": "application/json"
-                        }
-                    })
+                fetchRecords(API.grading, "grading"),
 
-                ]);
+                fetchRecords(API.monitoring, "monitoring"),
 
+                fetchRecords(API.harvest, "harvest timing")
 
-            // AUTHENTICATION CHECK
+            ]);
 
-            if (
-                gradingResponse.status === 401 ||
-                monitoringResponse.status === 401
-            ) {
-
-                throw new Error(
-                    "Your session is not authenticated. Please log in again, then reopen Reports."
-                );
-
-            }
-
-
-            // READ RESPONSES
-
-            const gradingResult =
-                await gradingResponse.json();
-
-            const monitoringResult =
-                await monitoringResponse.json();
-
-
-            if (!gradingResponse.ok) {
-
-                throw new Error(
-                    gradingResult.message ||
-                    "Unable to retrieve grading records."
-                );
-
-            }
-
-            if (!monitoringResponse.ok) {
-
-                throw new Error(
-                    monitoringResult.message ||
-                    "Unable to retrieve monitoring records."
-                );
-
-            }
-
-            if (
-                !gradingResult.success ||
-                !monitoringResult.success
-            ) {
-
-                throw new Error(
-                    gradingResult.message ||
-                    monitoringResult.message ||
-                    "Unable to load reports."
-                );
-
-            }
-
-
-            const gradingRecords =
-                Array.isArray(gradingResult.records)
-                    ? gradingResult.records
-                    : [];
-
-            const monitoringRecords =
-                Array.isArray(monitoringResult.records)
-                    ? monitoringResult.records
-                    : [];
-
-
-            // COUNT QUALITY GRADES
+            // COUNT GRADES
 
             const gradeCounts = {
                 "Grade A": 0,
@@ -881,11 +946,9 @@
                 if (gradeCounts[grade] !== undefined) {
                     gradeCounts[grade]++;
                 }
-
             });
 
-
-            // UPDATE SUMMARY CARDS
+            // UPDATE GRADING SUMMARY
 
             document.getElementById("totalGrading").textContent =
                 gradingRecords.length;
@@ -899,9 +962,26 @@
             document.getElementById("gradeC").textContent =
                 gradeCounts["Grade C"];
 
+            // UPDATE MONITORING SUMMARY
+
             document.getElementById("totalMonitoring").textContent =
                 monitoringRecords.length;
 
+            // UPDATE HARVEST SUMMARY
+
+            const upcomingCount = harvestRecords.filter(record => {
+
+                const harvest = getHarvestFields(record);
+
+                return isUpcomingHarvest(harvest.harvestDate);
+
+            }).length;
+
+            document.getElementById("totalHarvest").textContent =
+                harvestRecords.length;
+
+            document.getElementById("upcomingHarvest").textContent =
+                upcomingCount;
 
             // UPDATE TABLES
 
@@ -909,11 +989,11 @@
 
             displayMonitoringRecords(monitoringRecords);
 
+            displayHarvestRecords(harvestRecords);
 
             // UPDATE CHARTS
 
             updateCharts(gradingRecords, monitoringRecords);
-
 
             statusMessage.textContent =
                 "Reports successfully loaded.";
@@ -935,19 +1015,34 @@
             refreshButton.disabled = false;
 
         }
-
     }
 
-
+    // =====================================
     // REFRESH BUTTON
+    // =====================================
 
     document.getElementById("refreshButton")
         .addEventListener("click", loadReports);
 
-
-    // LOAD REPORTS WHEN PAGE OPENS
+    // =====================================
+    // INITIAL PAGE LOAD
+    // =====================================
 
     loadReports();
+
+    // =====================================
+    // AUTOMATIC REPORT REFRESH
+    // =====================================
+
+    // Check for new database records every 30 seconds.
+
+    setInterval(() => {
+
+        if (!document.hidden) {
+            loadReports();
+        }
+
+    }, 30000);
 
 </script>
 
